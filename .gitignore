@@ -20,3 +20,18 @@ SETUP.md
 
 # Kunci jawaban celah untuk dosen (tidak dipublikasikan)
 docs/VULNERABILITIES.md
+
+# Laravel
+/vendor/
+/node_modules/
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+*.log
+.DS_Store
+.phpunit.result.cache
+/.phpunit.cache
+.phpactor.json
+/auth.json
