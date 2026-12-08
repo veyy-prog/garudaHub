@@ -32,7 +32,7 @@ class BidController extends Controller
         $validated = $request->validate([
             'harga' => ['required', 'integer', 'min:1'],
             'durasi' => ['required', 'integer', 'min:1'],
-            'proposal' => ['required', 'string'],
+            'proposal' => ['required', 'string', 'min:20', 'max:5000'],
         ]);
 
         Bid::create([
@@ -50,33 +50,42 @@ class BidController extends Controller
     }
 
     // Memilih developer sebagai pemenang
-    public function selectWinner(Project $project, Bid $bid)
-    {
-        abort_unless(Auth::user()->role === 'klien', 403);
+    
+public function selectWinner(Project $project, Bid $bid)
+{
+    abort_unless(Auth::user()->role === 'klien', 403);
 
-        abort_unless($project->client_id === Auth::id(), 403);
+    abort_unless($project->client_id === Auth::id(), 403);
 
-        abort_unless($project->status === 'terbuka', 403);
+    DB::transaction(function () use ($project, $bid) {
 
-        abort_unless($bid->project_id === $project->id, 404);
+        $lockedProject = Project::whereKey($project->id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-        DB::transaction(function () use ($project, $bid) {
-            $project->bids()->update([
-                'is_winner' => false,
-            ]);
+        abort_unless($lockedProject->status === 'terbuka', 403);
 
-            $bid->update([
-                'is_winner' => true,
-            ]);
+        $selectedBid = Bid::whereKey($bid->id)
+            ->where('project_id', $lockedProject->id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-            $project->update([
-                'status' => 'ditutup',
-            ]);
-        });
+        $lockedProject->bids()->update([
+            'is_winner' => false,
+        ]);
 
-        return redirect()
-            ->route('projects.show', $project)
-            ->with('success', 'Developer berhasil dipilih sebagai pemenang.');
-    }
+        $selectedBid->update([
+            'is_winner' => true,
+        ]);
+
+        $lockedProject->update([
+            'status' => 'ditutup',
+        ]);
+    });
+
+    return redirect()
+        ->route('projects.show', $project)
+        ->with('success', 'Developer berhasil dipilih sebagai pemenang.');
+}
 
 }

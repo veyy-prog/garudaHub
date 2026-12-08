@@ -9,10 +9,11 @@
 <body>
     <h1>Daftar Proyek Garuda Hub</h1>
 
+    @if (auth()->user()->role === 'klien')
     <p>
         <a href="{{ route('projects.create') }}">+ Buat Proyek Baru</a>
     </p>
-
+@endif
     @if (session('success'))
         <p>{{ session('success') }}</p>
     @endif

@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
@@ -45,22 +47,43 @@ class AuthController extends Controller
     }
 
     public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'email'],
-            'password' => ['required', 'string'],
-        ]);
+{
+    $credentials = $request->validate([
+        'email' => ['required', 'email'],
+        'password' => ['required', 'string'],
+    ]);
 
-        if (!Auth::attempt($credentials)) {
-            return back()->withErrors([
-                'email' => 'Email atau password salah.',
-            ])->onlyInput('email');
-        }
+    // Membuat identitas pembatas berdasarkan email dan IP pengguna
+    $throttleKey = Str::transliterate(
+        Str::lower($request->input('email')) . '|' . $request->ip()
+    );
 
-        $request->session()->regenerate();
+    // Membatasi percobaan login maksimal 5 kali dalam 60 detik
+    if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+        $seconds = RateLimiter::availableIn($throttleKey);
 
-        return redirect()->intended(route('home'));
+        return back()->withErrors([
+            'email' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+        ])->onlyInput('email');
     }
+
+    // Memeriksa email dan password
+    if (!Auth::attempt($credentials)) {
+        RateLimiter::hit($throttleKey, 60);
+
+        return back()->withErrors([
+            'email' => 'Email atau password salah.',
+        ])->onlyInput('email');
+    }
+
+    // Menghapus hitungan percobaan setelah login berhasil
+    RateLimiter::clear($throttleKey);
+
+    // Mengganti session ID untuk mencegah session fixation
+    $request->session()->regenerate();
+
+    return redirect()->intended(route('home'));
+}
 
     public function logout(Request $request)
     {
