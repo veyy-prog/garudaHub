@@ -35,3 +35,5 @@ docs/VULNERABILITIES.md
 /.phpunit.cache
 .phpactor.json
 /auth.json
+
+backup_garudahub.sql
