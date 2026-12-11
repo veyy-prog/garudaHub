@@ -1,4 +1,3 @@
-
 <?php
 
 namespace App\Models;
@@ -18,7 +17,7 @@ class Rating extends Model
 
     public function project(): BelongsTo
     {
-        return $this->belongsTo(Project::class);
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
     public function client(): BelongsTo
