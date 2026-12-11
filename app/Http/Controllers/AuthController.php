@@ -12,22 +12,23 @@ use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
+    // Menampilkan halaman registrasi
     public function showRegister()
     {
         return view('auth.register');
     }
 
+    // Proses registrasi pengguna
     public function register(Request $request)
     {
         $validated = $request->validate([
             'nama' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:100', 'unique:users,email'],
-            'password' => ['required', 'string', 'min:8', 'max:72'],
+            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
             'role' => ['required', Rule::in(['klien', 'developer'])],
         ]);
 
         $user = User::create([
-            'name' => $validated['nama'],
             'nama' => $validated['nama'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
@@ -35,56 +36,60 @@ class AuthController extends Controller
         ]);
 
         Auth::login($user);
+
         $request->session()->regenerate();
 
         return redirect()->route('home')
             ->with('success', 'Registrasi berhasil.');
     }
 
+    // Menampilkan halaman login
     public function showLogin()
     {
         return view('auth.login');
     }
 
+    // Proses login
     public function login(Request $request)
-{
-    $credentials = $request->validate([
-        'email' => ['required', 'email'],
-        'password' => ['required', 'string'],
-    ]);
+    {
+        $credentials = $request->validate([
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
+        ]);
 
-    // Membuat identitas pembatas berdasarkan email dan IP pengguna
-    $throttleKey = Str::transliterate(
-        Str::lower($request->input('email')) . '|' . $request->ip()
-    );
+        // Membatasi percobaan login berdasarkan email dan IP
+        $throttleKey = Str::transliterate(
+            Str::lower($request->input('email')) . '|' . $request->ip()
+        );
 
-    // Membatasi percobaan login maksimal 5 kali dalam 60 detik
-    if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-        $seconds = RateLimiter::availableIn($throttleKey);
+        // Maksimal 5 percobaan dalam 60 detik
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
 
-        return back()->withErrors([
-            'email' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
-        ])->onlyInput('email');
+            return back()->withErrors([
+                'email' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+            ])->onlyInput('email');
+        }
+
+        // Memeriksa email dan password
+        if (!Auth::attempt($credentials)) {
+            RateLimiter::hit($throttleKey, 60);
+
+            return back()->withErrors([
+                'email' => 'Email atau password salah.',
+            ])->onlyInput('email');
+        }
+
+        // Menghapus hitungan percobaan setelah login berhasil
+        RateLimiter::clear($throttleKey);
+
+        // Regenerasi session untuk keamanan
+        $request->session()->regenerate();
+
+        return redirect()->intended(route('home'));
     }
 
-    // Memeriksa email dan password
-    if (!Auth::attempt($credentials)) {
-        RateLimiter::hit($throttleKey, 60);
-
-        return back()->withErrors([
-            'email' => 'Email atau password salah.',
-        ])->onlyInput('email');
-    }
-
-    // Menghapus hitungan percobaan setelah login berhasil
-    RateLimiter::clear($throttleKey);
-
-    // Mengganti session ID untuk mencegah session fixation
-    $request->session()->regenerate();
-
-    return redirect()->intended(route('home'));
-}
-
+    // Logout
     public function logout(Request $request)
     {
         Auth::logout();
