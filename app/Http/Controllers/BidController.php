@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class BidController extends Controller
 {
-    // Menyimpan penawaran developer
+    // Mengajukan penawaran
     public function store(Request $request, Project $project)
     {
         abort_unless(Auth::user()->role === 'developer', 403);
@@ -21,19 +21,22 @@ class BidController extends Controller
             403
         );
 
-        $alreadyBid = Bid::where('project_id', $project->id)
-            ->where('developer_id', Auth::id())
-            ->exists();
-
-        if ($alreadyBid) {
-            return back()->with('error', 'Kamu sudah mengajukan penawaran untuk proyek ini.');
-        }
-
         $validated = $request->validate([
             'harga' => ['required', 'integer', 'min:1'],
             'durasi' => ['required', 'integer', 'min:1'],
             'proposal' => ['required', 'string', 'min:20', 'max:5000'],
         ]);
+
+        $alreadyBid = Bid::where('project_id', $project->id)
+            ->where('developer_id', Auth::id())
+            ->exists();
+
+        if ($alreadyBid) {
+            return back()->with(
+                'error',
+                'Kamu sudah mengajukan penawaran untuk proyek ini.'
+            );
+        }
 
         Bid::create([
             'project_id' => $project->id,
@@ -50,42 +53,47 @@ class BidController extends Controller
     }
 
     // Memilih developer sebagai pemenang
-    
-public function selectWinner(Project $project, Bid $bid)
-{
-    abort_unless(Auth::user()->role === 'klien', 403);
+    public function selectWinner(Project $project, Bid $bid)
+    {
+        abort_unless(Auth::user()->role === 'klien', 403);
 
-    abort_unless($project->client_id === Auth::id(), 403);
+        abort_unless(
+            (int) $project->client_id === (int) Auth::id(),
+            403
+        );
 
-    DB::transaction(function () use ($project, $bid) {
+        DB::transaction(function () use ($project, $bid) {
 
-        $lockedProject = Project::whereKey($project->id)
-            ->lockForUpdate()
-            ->firstOrFail();
+            $lockedProject = Project::whereKey($project->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        abort_unless($lockedProject->status === 'terbuka', 403);
+            abort_unless(
+                $lockedProject->status === 'terbuka' &&
+                $lockedProject->batas_lelang >= today(),
+                403
+            );
 
-        $selectedBid = Bid::whereKey($bid->id)
-            ->where('project_id', $lockedProject->id)
-            ->lockForUpdate()
-            ->firstOrFail();
+            $selectedBid = Bid::whereKey($bid->id)
+                ->where('project_id', $lockedProject->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $lockedProject->bids()->update([
-            'is_winner' => false,
-        ]);
+            $lockedProject->bids()->update([
+                'is_winner' => false,
+            ]);
 
-        $selectedBid->update([
-            'is_winner' => true,
-        ]);
+            $selectedBid->update([
+                'is_winner' => true,
+            ]);
 
-        $lockedProject->update([
-            'status' => 'ditutup',
-        ]);
-    });
+            $lockedProject->update([
+                'status' => 'ditutup',
+            ]);
+        });
 
-    return redirect()
-        ->route('projects.show', $project)
-        ->with('success', 'Developer berhasil dipilih sebagai pemenang.');
-}
-
+        return redirect()
+            ->route('projects.show', $project)
+            ->with('success', 'Developer berhasil dipilih sebagai pemenang.');
+    }
 }

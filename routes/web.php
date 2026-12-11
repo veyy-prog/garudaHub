@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -32,9 +31,7 @@ Route::post('/logout', [AuthController::class, 'logout'])
 // Semua halaman yang membutuhkan login
 Route::middleware('auth')->group(function () {
 
-    
     // PROJECT
-    
 
     Route::get('/projects', [ProjectController::class, 'index'])
         ->name('projects.index');
@@ -45,14 +42,22 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects', [ProjectController::class, 'store'])
         ->name('projects.store');
 
+    // Edit proyek
+    Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])
+        ->name('projects.edit');
+
+    // Update proyek
+    Route::put('/projects/{project}', [ProjectController::class, 'update'])
+        ->name('projects.update');
+
     Route::get('/projects/{project}', [ProjectController::class, 'show'])
         ->name('projects.show');
-Route::post('/projects/{project}/rating', [RatingController::class, 'store'])
-    ->name('ratings.store');
 
-    
+    // RATING
+    Route::post('/projects/{project}/rating', [RatingController::class, 'store'])
+        ->name('ratings.store');
+
     // BID / PENAWARAN
-    
 
     Route::post('/projects/{project}/bids', [BidController::class, 'store'])
         ->name('bids.store');
@@ -61,7 +66,6 @@ Route::post('/projects/{project}/rating', [RatingController::class, 'store'])
         ->name('bids.winner');
 
     // ADMIN
-   
 
     Route::get('/admin', [AdminController::class, 'index'])
         ->name('admin.index');
