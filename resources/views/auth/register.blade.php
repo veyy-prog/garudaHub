@@ -10,22 +10,20 @@
     <h1>Daftar Garuda Hub</h1>
 
     @if ($errors->any())
-        <ul>
-            @foreach ($errors->all() as $error)
-                <li>{{ $error }}</li>
-            @endforeach
-        </ul>
+        @foreach ($errors->all() as $error)
+            <p style="color:red">{{ $error }}</p>
+        @endforeach
     @endif
 
-    <form method="POST" action="{{ url('/register') }}">
+    <form method="POST" action="{{ route('register') }}">
         @csrf
 
         <label>Nama Lengkap</label><br>
-        <input type="text" name="nama" value="{{ old('nama') }}" required>
+        <input type="text" name="nama" required>
         <br><br>
 
         <label>Email</label><br>
-        <input type="email" name="email" value="{{ old('email') }}" required>
+        <input type="email" name="email" required>
         <br><br>
 
         <label>Password</label><br>
