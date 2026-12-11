@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\BidController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\RatingController;
 
 // Halaman utama
 Route::get('/', function () {
@@ -46,6 +47,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/projects/{project}', [ProjectController::class, 'show'])
         ->name('projects.show');
+Route::post('/projects/{project}/rating', [RatingController::class, 'store'])
+    ->name('ratings.store');
 
     
     // BID / PENAWARAN

@@ -140,5 +140,59 @@
 
     @endif
 
+    {{-- FITUR RATING DEVELOPER --}}
+    @if (
+        Auth::user()->role === 'klien' &&
+        $project->client_id === Auth::id() &&
+        $project->status === 'ditutup' &&
+        $project->bids->contains('is_winner', true)
+    )
+
+        <hr>
+
+        <h3>Rating Developer</h3>
+
+        @if ($project->rating)
+            <p>Rating sudah diberikan.</p>
+
+            <p>
+                Nilai:
+                {{ $project->rating->rating }} / 5 bintang
+            </p>
+
+            <p>
+                Komentar:
+                {{ $project->rating->komentar ?? '-' }}
+            </p>
+
+        @else
+            <form action="{{ route('ratings.store', $project) }}" method="POST">
+                @csrf
+
+                <label>Berikan Rating (1–5 bintang)</label>
+
+                <select name="rating" required>
+                    <option value="">Pilih Rating</option>
+                    <option value="1">1 Bintang</option>
+                    <option value="2">2 Bintang</option>
+                    <option value="3">3 Bintang</option>
+                    <option value="4">4 Bintang</option>
+                    <option value="5">5 Bintang</option>
+                </select>
+
+                <br><br>
+
+                <label>Komentar (Opsional)</label>
+
+                <textarea name="komentar" maxlength="1000"></textarea>
+
+                <br><br>
+
+                <button type="submit">Kirim Rating</button>
+            </form>
+        @endif
+
+    @endif
+
 </body>
 </html>

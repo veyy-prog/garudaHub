@@ -24,13 +24,13 @@ class User extends Authenticatable
         'remember_token',
     ];
 
-    public function projects(): HasMany
+        public function ratingsGiven(): HasMany
     {
-        return $this->hasMany(Project::class, 'client_id');
+        return $this->hasMany(Rating::class, 'client_id');
     }
 
-    public function bids(): HasMany
+    public function ratingsReceived(): HasMany
     {
-        return $this->hasMany(Bid::class, 'developer_id');
+        return $this->hasMany(Rating::class, 'developer_id');
     }
 }
